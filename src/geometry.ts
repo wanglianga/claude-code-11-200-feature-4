@@ -1,47 +1,30 @@
-// 双幕星图的统一几何定义：环上经度、幕布尺寸、7×7 方块与配色。
-// 所有模块只使用这里的常量，避免出现散落的魔法数字。
+// 环形放映台的画布与经度环常量。
+// 轨迹的横向坐标是 0..1440 的一个周期（每度 4 列），纵向是 240×120 原生画面的像素行。
+export const width = 240;
+export const height = 120;
+export const world = 1440;
+export const colsPerDegree = 4;
 
-export const SCREEN_WIDTH = 240; // 单幕原生像素宽
-export const SCREEN_HEIGHT = 120; // 单幕原生像素高
-export const COMBINED_WIDTH = SCREEN_WIDTH * 2; // 合并画面 480 列
-export const WORLD = 1440; // 360 度 × 每度 4 列
-export const HALF_WORLD = WORLD / 2;
-export const COLUMNS_PER_DEGREE = 4;
-export const BOX_RADIUS = 3; // 方块半边长，7 = 2*3+1
-export const BOX_SIZE = BOX_RADIUS * 2 + 1;
+export type Point = [number, number];
 
-export const DAY_SKY = '#0b1328';
-export const INK = ['#64e5e0', '#f8b640'] as const;
+// 天幕底色与三类笔迹颜色。
+export const daySky = '#0b1328';
+export const inkCurrent = '#e1edfe'; // 当前讲解路线（与附件原放映台一致的浅蓝白）
+export const inkNew = '#64e5e0'; // 已签发的新线
+export const inkOld = '#f8b640'; // 旧线，仅供核对（橙色）
+export const inkHold = '#8aa0c2'; // 暂停讲解标记
 
-export interface Star {
-  id: number;
-  longitude: number; // 环上列坐标，0..1439
-  height: number; // 幕布上的 y 坐标，0..119
-  ink: 0 | 1;
-  note?: string;
-}
-
-/** 环上最短有向差，结果落在 [-720, 720)。 */
+// 环上把经度列差规范到 [-720, 720)，保证跨 0 度的线段走最短方向。
 export function wrapDelta(dx: number): number {
-  return (((dx + WORLD + HALF_WORLD) % WORLD) + WORLD) % WORLD - HALF_WORLD;
+  return ((dx + world + world / 2) % world) - world / 2;
 }
 
-/** 非负取模。 */
-export function mod(value: number): number {
-  return ((value % WORLD) + WORLD) % WORLD;
+// 朝向 centre（度）对应的画面中心列在世界坐标中的列号。
+export function originColumn(centre: number): number {
+  return centre * colsPerDegree;
 }
 
-/**
- * 星点中心相对投影中心的列差 delta 落在 [lo, hi] 时，
- * 其 7×7 方块与对应幕布存在交集。
- * 左幕 localX = delta + 240，方块 [delta+237, delta+243] 与 [0,239] 相交：delta ∈ [-243, 2]
- * 右幕 localX = delta，        方块 [delta-3, delta+3]     与 [0,239] 相交：delta ∈ [-3, 242]
- */
-export const LEFT_DELTA: readonly [number, number] = [
-  -SCREEN_WIDTH - BOX_RADIUS,
-  BOX_RADIUS - 1,
-];
-export const RIGHT_DELTA: readonly [number, number] = [
-  -BOX_RADIUS,
-  SCREEN_WIDTH + BOX_RADIUS - 1,
-];
+// 世界列 -> 画布列（浮点数；越界部分由绘制路径按画布矩形自然截断）。
+export function screenX(worldX: number, centre: number): number {
+  return width / 2 + wrapDelta(worldX - originColumn(centre));
+}

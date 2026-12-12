@@ -1,0 +1,1 @@
+{"revision": "corr-1", "groups": [{"id": "zero", "parts": ["west", "east"], "windows": [[1418, 1440], [0, 43]]}, {"id": "side", "parts": ["side"], "windows": [[417, 457]]}], "parts": {"west": "route-west.json", "east": "route-east.json", "side": "route-side.json"}}
